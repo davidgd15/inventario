@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Inventário de Ativos</title>
+    <title>Painel Tecnologia</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -17,6 +17,7 @@
     <script src="runtime-config.js"></script>
     <script src="firebase-assets.js"></script>
     <script src="supabase-assets.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   </head>
@@ -31,11 +32,20 @@
     </div>
     <div class="app" id="inventoryApp" style="display:none">
       <aside>
-        <div class="logo"><i class="fa-solid fa-inbox"></i>Inventário</div>
+        <div class="logo"><i class="fa-solid fa-inbox"></i>Painel Tecnologia</div>
+        <button class="nav-group open" data-g="inv" aria-expanded="true"><i class="fa-solid fa-boxes-stacked"></i> Inventário <span class="request-count" id="invGroupCount" hidden>0</span><i class="fa-solid fa-chevron-down nav-caret"></i></button>
+        <div class="nav-sub" data-g="inv">
         <button class="nav on" data-t="dash"><i class="fa-solid fa-chart-line"></i> Dashboard</button
         ><button class="nav" data-t="inv"><i class="fa-solid fa-warehouse"></i> Inventário</button
         ><button class="nav" data-t="mov"><i class="fa-solid fa-clock-rotate-left"></i> Movimentações</button>
         <button class="nav" data-t="req"><i class="fa-solid fa-clipboard-list"></i> Solicitações <span class="request-count" id="requestCount" hidden>0</span></button>
+        </div>
+        <button class="nav-group" data-g="ch" aria-expanded="false"><i class="fa-solid fa-headset"></i> Chamados <span class="request-count" id="chGroupCount" hidden>0</span><i class="fa-solid fa-chevron-down nav-caret"></i></button>
+        <div class="nav-sub" data-g="ch" hidden>
+        <button class="nav" data-t="chdash"><i class="fa-solid fa-chart-pie"></i> Dashboard</button
+        ><button class="nav" data-t="chreq"><i class="fa-solid fa-ticket"></i> Solicitações <span class="request-count" id="chReqCount" hidden>0</span></button
+        ><button class="nav" data-t="chreu"><i class="fa-solid fa-calendar-check"></i> Reuniões <span class="request-count" id="chReuCount" hidden>0</span></button>
+        </div>
         <div class="sidebar-account">
           <span id="connectedUser" class="sidebar-user"></span>
           <button class="btn sidebar-logout" id="bLogout">Sair</button>
@@ -98,10 +108,14 @@
                     </div>
                   </div>
                 </div></div></label
-              ><button class="btn" id="bTr">⇄ Trocar / Transferir</button>
+              ><button class="btn inv-act" id="bTr">⇄ Trocar / Transferir</button>
             <!-- <button class="btn" id="bImp">⬆ Importar Excel</button> -->
-            <button class="btn" id="bExp">⬇ Exportar CSV</button
-            ><button class="btn pri" id="bNew">+ Novo item</button
+            <button class="btn inv-act" id="bExp">⬇ Exportar CSV</button
+            ><button class="btn pri inv-act" id="bNew">+ Novo item</button
+            ><span class="sub ch-act hide" id="chSync"></span
+            ><button class="btn ch-act hide" id="chMs" hidden>Entrar com Microsoft</button
+            ><button class="btn ch-act hide" id="chRefresh">⟳ Atualizar</button
+            ><button class="btn ch-act hide" id="chExp">⬇ Exportar CSV</button
             ><input
               type="file"
               id="file"
@@ -206,16 +220,97 @@
             <div class="tw"><table><thead><tr><th>Solicitante</th><th>Tipo</th><th>Item / alteração</th><th>Qtd</th><th>Resumo</th><th>Data</th><th>Status</th><th>Ações</th></tr></thead><tbody id="requestRows"></tbody></table></div>
           </div>
         </section>
+
+        <!-- Chamados TI (dados do Dataverse; tela montada em chamados.js) -->
+        <div class="ch-banner hide" id="chBanner"></div>
+
+        <section id="chdash" class="hide">
+          <div class="kpis" id="chKpis"></div>
+          <div class="grid">
+            <div class="card ch-wide">
+              <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Abertos x resolvidos</h3>
+                <div class="seg ch-seg-mini" id="chTrendRange"><button type="button" data-d="14">14 dias</button><button type="button" data-d="30" class="on">30 dias</button><button type="button" data-d="90">90 dias</button></div></div>
+              <div class="ch"><canvas id="chC1"></canvas></div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="card"><h3>Por tipo</h3><div class="ch"><canvas id="chC2"></canvas></div></div>
+            <div class="card"><h3>Por status</h3><div class="ch"><canvas id="chC3"></canvas></div></div>
+          </div>
+          <div class="grid">
+            <div class="card"><h3>Por tema</h3><div class="ch"><canvas id="chC4"></canvas></div></div>
+            <div class="card"><h3>Carga por responsável (abertos)</h3><div class="ch"><canvas id="chC5"></canvas></div></div>
+          </div>
+          <div class="grid">
+            <div class="card"><h3>Precisam de atenção</h3><div class="list" id="chAtencao"></div></div>
+            <div class="card"><h3>Próximas reuniões</h3><div class="list" id="chProxReu"></div></div>
+          </div>
+          <div class="grid">
+            <div class="card"><h3>Últimos chamados</h3><div class="list" id="chUltimos"></div></div>
+            <div class="card"><h3>Últimas avaliações</h3><div class="list" id="chAval"></div></div>
+          </div>
+        </section>
+
+        <section id="chreq" class="hide">
+          <div class="card">
+            <div class="seg ch-views" id="chViews"></div>
+            <div class="row bar" style="margin:12px 0">
+              <input id="chQ" placeholder="Buscar por nº, assunto, solicitante, sistema, descrição…" />
+              <select id="chFTipo"></select
+              ><select id="chFCat"></select
+              ><select id="chFPri"></select
+              ><select id="chFSt"></select
+              ><select id="chFResp"></select
+              ><select id="chFOrig"></select>
+              <label class="ch-inline">De</label><input type="date" id="chFDe" class="ch-date" /><label class="ch-inline">até</label><input type="date" id="chFAte" class="ch-date" />
+              <button class="btn" id="chClr">Limpar</button>
+            </div>
+            <div class="bulk hide" id="chBulk">
+              <b id="chBn"></b
+              ><button class="btn pri" id="chBAssumir">Assumir</button
+              ><select id="chBResp"></select
+              ><select id="chBSt"></select
+              ><select id="chBPri"></select
+              ><button class="btn" id="chBcl">Limpar seleção</button>
+            </div>
+            <div class="sub" id="chCnt" style="margin-bottom: 8px"></div>
+            <div class="tw">
+              <table class="ch-table">
+                <thead id="chThead"></thead>
+                <tbody id="chTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="chreu" class="hide">
+          <div class="grid ch-reu-grid">
+            <div class="card">
+              <div class="row" style="justify-content:space-between;margin-bottom:12px">
+                <div class="row"><button class="btn" id="chWkPrev" title="Semana anterior">‹</button><button class="btn" id="chWkHoje">Hoje</button><button class="btn" id="chWkNext" title="Próxima semana">›</button><b id="chWkLabel" style="margin-left:6px"></b></div>
+                <div class="row ch-legenda"><span><i class="ch-dot pend"></i>Pedida</span><span><i class="ch-dot conf"></i>Confirmada</span><span><i class="ch-dot faixa"></i>Intervalo livre</span></div>
+              </div>
+              <div class="ch-cal" id="chCal"></div>
+            </div>
+            <div class="card">
+              <div class="seg ch-seg-mini" id="chReuViews" style="margin-bottom:12px"></div>
+              <div class="list ch-reu-list" id="chReuList"></div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
 
     <div class="mask" id="m1"><div class="modal" id="mb"></div></div>
     <div class="mask" id="m2"><div class="modal" id="tb"></div></div>
+    <div class="mask" id="m4"><div class="modal ch-modal" id="chMb"></div></div>
     <div class="mask" id="m3">
       <div class="modal" id="dg" style="width: min(420px, 100%)"></div>
     </div>
 
     <script src="app.js"></script>
     <script src="planta.js"></script>
+    <script src="chamados-dataverse.js"></script>
+    <script src="chamados.js"></script>
   </body>
 </html>

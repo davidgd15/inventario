@@ -228,8 +228,9 @@
   btn.dataset.t = "plan";
   btn.innerHTML = '<i class="fa-solid fa-map-location-dot"></i> Planta do escritório';
   btn.onclick = () => go("plan");
-  const navs = document.querySelectorAll(".nav");
-  navs[navs.length - 1].after(btn);
+  const navs = document.querySelectorAll('.nav-sub[data-g="inv"] .nav');
+  const ultimaInv = navs[navs.length - 1] || [...document.querySelectorAll(".nav")].pop();
+  ultimaInv.after(btn);
 
   const sec = document.createElement("section");
   sec.id = "plan";

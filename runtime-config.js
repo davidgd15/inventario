@@ -11,5 +11,10 @@ window.APP_CONFIG = Object.freeze({
   "supabase": {
     "url": "https://nbckoegiydpaocsfalhc.supabase.co",
     "publishableKey": "sb_publishable_nmaTpvSo3q0J5q5MQ2JqTQ_zVNUuz_1"
+  },
+  "dataverse": {
+    "url": "https://orga10912f2.crm2.dynamics.com",
+    "tenantId": "a5d507d1-6149-4063-aa70-9107172d6f8b",
+    "clientId": "d86ce8ff-59f7-4881-8053-a4acab666add"
   }
 });

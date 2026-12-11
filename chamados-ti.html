@@ -1,0 +1,1058 @@
+<title>Chamados TI</title>
+<!-- O CSS da página é injetado pelo script (função garantirEstiloChamados), como na página Pagamento: o editor do portal pode descartar o bloco de estilo colado. -->
+
+<!-- ID do usuário logado fora do <script>: se o editor do portal converter o Liquid, o JS não quebra -->
+<div id="contatoLogadoLiquid" hidden>{{ user.id }}</div>
+
+<div class="container py-4">
+  <div class="card shadow-sm p-4">
+    <h2 class="mb-1 text-center">Chamados de TI</h2>
+    <p class="text-center text-muted mb-4">Conte o que aconteceu, peça uma melhoria ou marque um horário para conversar com a TI.</p>
+
+    <form id="chamadoForm" novalidate>
+      <!-- 1. TIPO -->
+      <div class="ch-secao">
+        <h4>O que você precisa?</h4>
+        <div id="gradeTipos" class="ch-tipos" role="radiogroup" aria-label="Tipo de solicitação"></div>
+        <small id="feedbackTipo" class="text-danger"></small>
+      </div>
+
+      <!-- 2. DETALHES -->
+      <div class="ch-secao">
+        <h4>Detalhes</h4>
+        <div class="row">
+          <div class="col-md-8 mb-3">
+            <label for="titulo" class="form-label">Assunto <span class="text-danger">*</span></label>
+            <input type="text" id="titulo" maxlength="200" class="form-control" placeholder="Ex.: Outlook não abre desde hoje cedo" />
+          </div>
+          <div class="col-md-4 mb-3">
+            <label for="categoria" class="form-label">Tema <span class="text-danger">*</span></label>
+            <select id="categoria" class="form-select"></select>
+          </div>
+          <div class="col-12 mb-3">
+            <label for="sistemaAfetado" class="form-label">Sistema, equipamento ou link afetado</label>
+            <input type="text" id="sistemaAfetado" maxlength="200" class="form-control" placeholder="Ex.: Notebook Dell, página Pagamento, impressora do 2º andar" />
+          </div>
+          <div class="col-12 mb-1">
+            <label for="descricao" class="form-label">Descrição <span class="text-danger">*</span></label>
+            <textarea id="descricao" rows="5" style="resize: none;" maxlength="4000" class="form-control" placeholder="O que aconteceu? O que você estava fazendo? Apareceu alguma mensagem de erro? Para melhoria: o que deveria ser diferente?"></textarea>
+            <div class="ch-contador-desc"><span id="contadorDescricao">0</span>/4000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. QUANDO E IMPACTO -->
+      <div class="ch-secao" id="secaoOcorrencia">
+        <h4>Quando e quanto afeta</h4>
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <label for="dataOcorrencia" class="form-label">Quando aconteceu</label>
+            <input type="datetime-local" id="dataOcorrencia" class="form-control" />
+          </div>
+          <div class="col-md-4 mb-3">
+            <label for="frequencia" class="form-label">Com que frequência</label>
+            <select id="frequencia" class="form-select"></select>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label for="impacto" class="form-label">Quem é afetado</label>
+            <select id="impacto" class="form-select"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. REUNIÃO -->
+      <div class="ch-secao">
+        <h4>Atendimento</h4>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="querConversar" />
+          <label class="form-check-label" for="querConversar">Quero marcar uma reunião com a TI</label>
+        </div>
+        <div id="blocoConversa" class="ch-conversa" style="display:none;">
+          <div class="ch-modo-horario" role="radiogroup" aria-label="Como escolher o horário">
+            <label class="form-check">
+              <input class="form-check-input" type="radio" name="modoHorario" id="modoExato" value="exato" checked />
+              <span class="form-check-label">Escolher um horário (30 min)</span>
+            </label>
+            <label class="form-check">
+              <input class="form-check-input" type="radio" name="modoHorario" id="modoFaixa" value="faixa" />
+              <span class="form-check-label">Estou livre num intervalo</span>
+            </label>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-2">
+              <label for="dataReuniao" class="form-label">Dia <span class="text-danger">*</span></label>
+              <input type="date" id="dataReuniao" class="form-control" />
+            </div>
+            <div class="col-md-3 mb-2">
+              <label for="horaInicio" id="lblHoraInicio" class="form-label">Horário <span class="text-danger">*</span></label>
+              <select id="horaInicio" class="form-select"></select>
+            </div>
+            <div class="col-md-3 mb-2" id="wrapHoraFim" style="display:none;">
+              <label for="horaFim" class="form-label">Até <span class="text-danger">*</span></label>
+              <select id="horaFim" class="form-select"></select>
+            </div>
+          </div>
+          <div id="resumoHorario" class="ch-resumo-horario"></div>
+          <div class="ch-dica">A TI confirma a reunião pelo Teams. Se o horário não der, ela sugere outro.</div>
+        </div>
+      </div>
+
+      <!-- 5. ANEXO -->
+      <div class="ch-secao">
+        <h4>Print ou arquivo (opcional)</h4>
+        <input type="file" id="anexo" class="form-control" accept="image/*,.pdf,.txt,.log,.xlsx,.xls,.docx,.doc,.zip" />
+        <div class="ch-dica mt-1">Um arquivo de até 10 MB. Um print da tela de erro ajuda muito.</div>
+      </div>
+
+      <div class="mt-2"><button type="submit" id="btnAbrirChamado" class="btn btn-warning px-4">Abrir chamado</button></div>
+      <div id="mensagem" class="mt-3"></div>
+    </form>
+
+    <div id="listaChamadosWrapper" class="mt-5">
+      <h2 class="mb-4">Meus chamados</h2>
+      <div id="listaChamadosContainer"><div class="alert alert-secondary">Carregando chamados...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de detalhes do chamado -->
+<div id="modalChamado" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modalChamadoTitulo">
+  <div class="ch-modal">
+    <div class="ch-modal-topo">
+      <div>
+        <h3 id="modalChamadoTitulo">Chamado</h3>
+        <div id="modalChamadoSub" class="ch-sub"></div>
+      </div>
+      <button type="button" id="btnFecharModalChamado" class="ch-modal-fechar" aria-label="Fechar" title="Fechar">×</button>
+    </div>
+    <div id="modalChamadoCorpo" class="ch-modal-corpo"></div>
+  </div>
+</div>
+
+<script>
+    (function (webapi, $) {
+      function safeAjax(ajaxOptions) {
+        var deferredAjax = $.Deferred();
+
+        shell.getTokenDeferred().done(function (token) {
+          ajaxOptions.headers = ajaxOptions.headers || {};
+          ajaxOptions.headers["__RequestVerificationToken"] = token;
+
+          $.ajax(ajaxOptions)
+            .done(function (data, textStatus, jqXHR) {
+              deferredAjax.resolve(data, textStatus, jqXHR);
+            })
+            .fail(function (jqXHR, textStatus, errorThrown) {
+              deferredAjax.reject(jqXHR, textStatus, errorThrown);
+            });
+        }).fail(function () {
+          deferredAjax.rejectWith(this, arguments);
+        });
+
+        return deferredAjax.promise();
+      }
+
+      webapi.safeAjax = safeAjax;
+    })(window.webapi = window.webapi || {}, jQuery);
+
+    // =========================
+    // ESTILO (injetado uma vez; o editor do portal pode descartar o bloco de estilo colado)
+    // =========================
+    (function garantirEstiloChamados() {
+      if (document.getElementById("estiloChamadosTI")) return;
+      const css = `
+  /* ===== Chamados TI (escopado em .ch-*) ===== */
+  .ch-tipos { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+  .ch-tipo { position:relative; }
+  /* Radio escondido (o cartão inteiro é o alvo do clique) */
+  .ch-tipo input { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); border:0; opacity:0; }
+  .ch-tipo label { display:flex; flex-direction:column; gap:4px; height:100%; margin:0; padding:12px 14px; border:1px solid #e3e7ee; border-radius:12px; background:#fff; cursor:pointer; user-select:none; transition:border-color .15s, box-shadow .15s, background-color .15s; }
+  .ch-tipo label * { cursor:pointer; }
+  .ch-tipo label:hover { background:#eef3fb; border-color:#9db2d6; }
+  .ch-tipo label strong { font-size:.92rem; color:#1f2937; }
+  .ch-tipo label small { font-size:.78rem; color:#6b7280; line-height:1.3; }
+  .ch-tipo input:checked + label { border-color:#0b2a5b; background:#e8eef8; box-shadow:0 0 0 3px rgba(11,42,91,.12); }
+  .ch-tipo input:focus-visible + label { outline:2px solid #0b2a5b; outline-offset:2px; }
+  .ch-secao { border:1px solid #e3e7ee; border-radius:12px; padding:16px 18px; margin-bottom:18px; background:#fff; }
+  .ch-secao h4 { font-size:1.05rem; font-weight:600; margin-bottom:14px; }
+  #descricao { resize:none; }
+  #chamadoForm input[type="date"], #chamadoForm input[type="datetime-local"], .fs-card input[type="date"] { cursor:pointer; }
+  .ch-contador-desc { font-size:.78rem; color:#6b7280; text-align:right; }
+  .ch-conversa { display:none; margin-top:12px; padding:12px 14px; background:#f9fafb; border-radius:10px; border:1px dashed #c5ccd8; }
+  .ch-conversa.aberta { display:block; }
+  .ch-modo-horario { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .ch-modo-horario .form-check { margin:0; padding:8px 12px 8px 34px; border:1px solid #e3e7ee; border-radius:9px; background:#fff; cursor:pointer; }
+  .ch-modo-horario .form-check:hover { background:#eef3fb; border-color:#9db2d6; }
+  .ch-modo-horario .form-check * { cursor:pointer; }
+  .ch-resumo-horario { font-size:.85rem; color:#0b2a5b; font-weight:500; margin-top:4px; min-height:1.2em; }
+  .ch-dica { font-size:.8rem; color:#6b7280; }
+
+  /* Filtros e tabela (mesmo visual da página Pagamento) */
+  .fs-card { --fs-azul:#0b2a5b; --fs-azul-claro:#e8eef8; --fs-borda:#e3e7ee; --fs-texto:#1f2937; --fs-suave:#6b7280;
+    background:#fff; border:1px solid var(--fs-borda); border-radius:14px; padding:18px 20px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06); margin-bottom:18px; color:var(--fs-texto); }
+  .fs-topo { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .fs-titulo { display:flex; align-items:center; gap:10px; font-weight:600; font-size:1.05rem; }
+  .fs-titulo .fs-icone { width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--fs-azul-claro); color:var(--fs-azul); }
+  .fs-contador { font-size:.8rem; font-weight:500; color:var(--fs-azul); background:var(--fs-azul-claro); border-radius:999px; padding:3px 10px; }
+  .fs-contador:empty { display:none; }
+  .fs-acoes { display:flex; gap:8px; align-items:center; }
+  .fs-btn { display:inline-flex; align-items:center; gap:6px; border-radius:9px; font-size:.875rem; font-weight:500; padding:7px 14px; border:1px solid transparent; cursor:pointer; transition:background .15s, border-color .15s, color .15s, opacity .15s; line-height:1.2; }
+  .fs-btn:disabled { opacity:.45; cursor:not-allowed; }
+  .fs-btn-limpar { background:#fff; border-color:var(--fs-borda); color:var(--fs-suave); }
+  .fs-btn-limpar:not(:disabled):hover { border-color:#c5ccd8; color:var(--fs-texto); }
+  .fs-btn-atualizar { background:var(--fs-azul); color:#fff; }
+  .fs-btn-atualizar:not(:disabled):hover { background:#08204a; }
+  .fs-busca { position:relative; margin-bottom:14px; }
+  .fs-busca i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--fs-suave); font-size:.9rem; pointer-events:none; z-index:1; }
+  .fs-card .fs-busca .fs-input { padding-left:40px; }
+  .fs-grade { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px 14px; }
+  .fs-campo-largo { grid-column:span 2; }
+  .fs-campo label { display:block; font-size:.72rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--fs-suave); margin-bottom:5px; }
+  .fs-card .fs-input { width:100%; height:38px; border:1px solid var(--fs-borda); border-radius:9px; padding:6px 12px; font-size:.9rem; color:var(--fs-texto); background-color:#f9fafb; transition:border-color .15s, box-shadow .15s, background-color .15s; }
+  .fs-card select.fs-input { padding-right:32px; }
+  .fs-card .fs-input:focus { outline:none; border-color:var(--fs-azul); background-color:#fff; box-shadow:0 0 0 3px rgba(11,42,91,.12); }
+  .fs-card .fs-input.fs-ativo { border-color:#9db2d6; background-color:#fff; }
+  .fs-periodo { display:flex; align-items:center; gap:8px; }
+  .fs-periodo span { color:var(--fs-suave); font-size:.8rem; }
+  .fs-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .fs-chips:empty { display:none; }
+  .fs-chip { display:inline-flex; align-items:center; gap:6px; background:var(--fs-azul-claro); color:var(--fs-azul); border-radius:999px; padding:4px 6px 4px 12px; font-size:.8rem; font-weight:500; }
+  .fs-chip button { border:0; background:transparent; color:inherit; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .fs-chip button:hover { background:rgba(11,42,91,.12); }
+  .fs-vazio { text-align:center; padding:36px 16px; color:#6b7280; border:1px dashed #d6dbe4; border-radius:14px; background:#fafbfc; }
+  .fs-vazio i { font-size:1.6rem; color:#9aa4b5; margin-bottom:8px; display:block; }
+  .ch-tabela-wrapper { border:1px solid #e3e7ee; border-radius:14px; overflow:auto; box-shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06); background:#fff; }
+  .ch-tabela-wrapper table { margin-bottom:0; border-color:#eef1f5; font-size:.9rem; }
+  .ch-tabela-wrapper thead th { background:#0b2a5b; color:#fff; font-weight:600; font-size:.78rem; letter-spacing:.03em; text-transform:uppercase; border-color:#0b2a5b; padding:12px 10px; white-space:nowrap; position:sticky; top:0; z-index:1; }
+  .ch-tabela-wrapper tbody td { padding:11px 10px; border-color:#eef1f5; }
+  .ch-tabela-wrapper tbody tr:hover > td { background-color:#f3f6fb; }
+  .ch-tabela-wrapper .badge { border-radius:999px; padding:5px 10px; font-weight:500; }
+  .ch-assunto { text-align:left; max-width:320px; }
+  .ch-assunto small { display:block; color:#6b7280; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  /* Modal de detalhes */
+  #modalChamado { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:9999; align-items:center; justify-content:center; padding:16px; }
+  #modalChamado.aberto { display:flex; }
+  .ch-modal { background:#fff; border-radius:16px; width:min(860px, 100%); max-height:92vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .ch-modal-topo { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:20px 24px 12px; border-bottom:1px solid #eef1f5; position:sticky; top:0; background:#fff; z-index:2; }
+  .ch-modal-topo h3 { font-size:1.2rem; margin:0; }
+  .ch-modal-topo .ch-sub { color:#6b7280; font-size:.9rem; margin-top:4px; }
+  .ch-modal-fechar { border:0; background:transparent; color:#6c757d; font-size:32px; line-height:1; width:40px; height:40px; border-radius:8px; cursor:pointer; }
+  .ch-modal-fechar:hover { background:#f1f3f5; color:#212529; }
+  .ch-modal-corpo { padding:18px 24px 24px; }
+  .ch-dados { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px 18px; margin-bottom:16px; }
+  .ch-dado > span { display:block; font-size:.72rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:#6b7280; margin-bottom:2px; }
+  .ch-dado > div { font-size:.93rem; color:#1f2937; word-break:break-word; }
+  .ch-bloco { background:#f9fafb; border:1px solid #eef1f5; border-radius:10px; padding:12px 14px; margin-bottom:14px; white-space:pre-wrap; font-size:.93rem; }
+  .ch-bloco-ti { background:#e8eef8; border-color:#c9d6ec; }
+  .ch-bloco-titulo { font-weight:600; font-size:.9rem; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .ch-estrelas { display:flex; gap:4px; }
+  .ch-estrelas button { border:0; background:transparent; font-size:1.5rem; color:#cbd2dc; cursor:pointer; padding:0 2px; }
+  .ch-estrelas button.ativa { color:#f5b301; }
+
+  @media (max-width: 992px) { .ch-tipos { grid-template-columns:repeat(2, minmax(0,1fr)); } .fs-grade { grid-template-columns:repeat(2, minmax(0,1fr)); } .ch-dados { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 576px) { .ch-tipos { grid-template-columns:1fr; } .fs-grade { grid-template-columns:1fr; } .fs-campo-largo { grid-column:auto; } .fs-acoes { width:100%; } .fs-acoes .fs-btn { flex:1; justify-content:center; } .ch-dados { grid-template-columns:1fr; } }
+`;
+      const estilo = document.createElement("style");
+      estilo.id = "estiloChamadosTI";
+      estilo.textContent = css;
+      document.head.appendChild(estilo);
+    })();
+
+    // =========================
+    // USUÁRIO LOGADO
+    // =========================
+    const CONTATO_LOGADO_ID = (function () {
+      const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const doLiquid = (document.getElementById("contatoLogadoLiquid")?.textContent || "").trim();
+      if (guid.test(doLiquid)) return doLiquid;
+      const doPortal = window.Microsoft?.Dynamic365?.Portal?.User?.contactId || "";
+      return guid.test(doPortal) ? doPortal : "";
+    })();
+
+    // =========================
+    // CONFIG
+    // =========================
+    const CONFIG = {
+      entitySet: "crf9e_solicitacaochamados",
+      idField: "crf9e_solicitacaochamadoid",
+      navSolicitante: "crf9e_Solicitante",
+      tamanhoMaximoAnexoMB: 10
+    };
+
+    // Valores das escolhas no Dataverse (iguais aos do guia de implantação)
+    const TIPOS = [
+      { valor: 223870000, label: "Problema / erro",       icone: "fa-triangle-exclamation", dica: "Algo parou de funcionar ou dá erro." },
+      { valor: 223870003, label: "Precisa de ajuste",     icone: "fa-screwdriver-wrench",   dica: "Funciona, mas algo está errado ou desconfigurado." },
+      { valor: 223870002, label: "Melhoria / sugestão",   icone: "fa-lightbulb",            dica: "Uma ideia para facilitar o trabalho." },
+      { valor: 223870001, label: "Reclamação",            icone: "fa-face-frown",           dica: "Algo não está bom no atendimento ou nos sistemas." },
+      { valor: 223870005, label: "Acesso / senha",        icone: "fa-key",                  dica: "Liberar acesso, trocar senha, permissão de pasta." },
+      { valor: 223870006, label: "Equipamento / programa",icone: "fa-laptop",               dica: "Pedir notebook, periférico ou instalar programa." },
+      { valor: 223870004, label: "Dúvida",                icone: "fa-circle-question",      dica: "Não sabe como fazer algo." },
+      { valor: 223870007, label: "Marcar conversa",       icone: "fa-calendar-days",        dica: "Quer conversar com a TI num horário marcado." }
+    ];
+    const TIPO_MARCAR_CONVERSA = 223870007;
+
+    const CATEGORIAS = [
+      { valor: 223870000, label: "Computador / notebook" },
+      { valor: 223870001, label: "Internet / rede / Wi-Fi" },
+      { valor: 223870002, label: "E-mail / Outlook" },
+      { valor: 223870003, label: "Teams" },
+      { valor: 223870004, label: "Impressora" },
+      { valor: 223870005, label: "Celular / telefonia" },
+      { valor: 223870006, label: "Portal CSC / sistemas internos" },
+      { valor: 223870007, label: "Power BI / relatórios" },
+      { valor: 223870008, label: "Acessos e senhas" },
+      { valor: 223870009, label: "SharePoint / OneDrive" },
+      { valor: 223870010, label: "Outro" }
+    ];
+
+    const PRIORIDADES = [
+      { valor: 223870000, label: "Baixa",   cor: "secondary" },
+      { valor: 223870001, label: "Média",   cor: "info" },
+      { valor: 223870002, label: "Alta",    cor: "warning" },
+      { valor: 223870003, label: "Urgente", cor: "danger" }
+    ];
+    const IMPACTOS = [
+      { valor: 223870000, label: "Só eu" },
+      { valor: 223870001, label: "Minha equipe" },
+      { valor: 223870002, label: "A empresa toda" }
+    ];
+    const FREQUENCIAS = [
+      { valor: 223870000, label: "Aconteceu uma vez" },
+      { valor: 223870001, label: "Às vezes" },
+      { valor: 223870002, label: "Sempre / o tempo todo" }
+    ];
+    const FORMATOS_CONVERSA = [
+      { valor: 223870000, label: "Reunião no Teams" },
+      { valor: 223870001, label: "Presencial" },
+      { valor: 223870002, label: "Ligação" }
+    ];
+    // Horários da reunião: de 30 em 30 minutos
+    const HORA_PRIMEIRA = 8 * 60;          // 08:00
+    const HORA_ULTIMA_INICIO = 17 * 60 + 30; // 17:30 (termina 18:00)
+    const HORA_ULTIMO_FIM = 18 * 60;       // 18:00
+    const DURACAO_REUNIAO_MIN = 30;
+
+    const ORIGENS = { 223870000: "Portal", 223870001: "Teams" };
+
+    const MAP_STATUS = {
+      223870000: { label: "Aberto",            cor: "primary" },
+      223870001: { label: "Em análise",        cor: "info" },
+      223870002: { label: "Em atendimento",    cor: "warning" },
+      223870003: { label: "Aguardando você",   cor: "danger" },
+      223870004: { label: "Conversa agendada", cor: "info" },
+      223870005: { label: "Resolvido",         cor: "success" },
+      223870006: { label: "Cancelado",         cor: "secondary" }
+    };
+    const STATUS_ABERTO = 223870000;
+    const STATUS_RESOLVIDO = 223870005;
+    const STATUS_CANCELADO = 223870006;
+    const ORIGEM_PORTAL = 223870000;
+
+    const CAMPOS_SELECT = [
+      CONFIG.idField, "crf9e_numerochamado", "crf9e_titulo", "crf9e_tipo", "crf9e_categoria", "crf9e_descricao",
+      "crf9e_dataocorrencia", "crf9e_prioridade", "crf9e_impacto", "crf9e_frequencia", "crf9e_sistemaafetado",
+      "crf9e_querconversar", "crf9e_dataconversa", "crf9e_dataconversafim",
+      "crf9e_formatoconversa", "crf9e_status", "crf9e_responsavel", "crf9e_respostati", "crf9e_dataresolucao",
+      "crf9e_avaliacao", "crf9e_comentarioavaliacao", "crf9e_origem", "crf9e_anexo_name", "createdon", "modifiedon"
+    ];
+
+    // =========================
+    // WEB API
+    // =========================
+    function apiGet(url) {
+      return new Promise((resolve, reject) => {
+        webapi.safeAjax({ type: "GET", url, contentType: "application/json", success: resolve, error: reject });
+      });
+    }
+
+    function apiPost(url, data) {
+      return new Promise((resolve, reject) => {
+        webapi.safeAjax({
+          type: "POST", url, contentType: "application/json", data: JSON.stringify(data),
+          success: function (res, status, xhr) { resolve({ res, xhr }); },
+          error: reject
+        });
+      });
+    }
+
+    function apiPatch(url, data) {
+      return new Promise((resolve, reject) => {
+        webapi.safeAjax({
+          type: "PATCH", url, contentType: "application/json", data: JSON.stringify(data),
+          success: function (res, status, xhr) { resolve({ res, xhr }); },
+          error: reject
+        });
+      });
+    }
+
+    function patchApiArquivo(url, fileBlob, fileName) {
+      return new Promise((resolve, reject) => {
+        webapi.safeAjax({
+          type: "PATCH", url, contentType: "application/octet-stream", processData: false,
+          headers: { "x-ms-file-name": fileName }, data: fileBlob,
+          success: resolve, error: reject
+        });
+      });
+    }
+
+    function extrairIdLocationHeader(xhr) {
+      const entityId = xhr.getResponseHeader("entityid");
+      if (entityId) return entityId;
+      const location = xhr.getResponseHeader("OData-EntityId") || xhr.getResponseHeader("entity-id");
+      if (!location) return null;
+      const match = location.match(/\(([^)]+)\)/);
+      return match ? match[1] : null;
+    }
+
+    // =========================
+    // UTIL
+    // =========================
+    function el(id) { return document.getElementById(id); }
+    function valor(id) { return el(id)?.value?.trim() || ""; }
+
+    function escapeHtml(texto) {
+      return String(texto ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function normalizarBusca(texto) {
+      return String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    }
+
+    function rotulo(lista, v) {
+      const item = lista.find(o => o.valor === v);
+      return item ? item.label : "";
+    }
+
+    function opcoesHtml(lista, comVazio) {
+      return (comVazio ? `<option value="">${comVazio}</option>` : "") +
+        lista.map(o => `<option value="${o.valor}">${escapeHtml(o.label)}</option>`).join("");
+    }
+
+    function formatarDataHoraBR(v) {
+      if (!v) return "";
+      const d = new Date(v);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatarDataBR(v) {
+      if (!v) return "";
+      const d = new Date(v);
+      return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR");
+    }
+
+    // datetime-local (hora local) -> ISO UTC para o Dataverse
+    function localParaIso(v) {
+      if (!v) return null;
+      const d = new Date(v);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    function agoraLocalInput() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 16);
+    }
+
+    function mostrarMensagem(texto, tipo = "success") {
+      el("mensagem").innerHTML = `<div class="alert alert-${tipo}">${texto}</div>`;
+    }
+
+    function getMensagemErro(e, fallback) {
+      try {
+        const corpo = JSON.parse(e?.responseText || "{}");
+        const msg = corpo?.error?.message;
+        if (msg) return `${fallback} (${escapeHtml(msg)})`;
+      } catch (_) { /* resposta não é JSON */ }
+      return fallback;
+    }
+
+    // =========================
+    // FORMULÁRIO
+    // =========================
+    function montarFormulario() {
+      el("gradeTipos").innerHTML = TIPOS.map(t => `
+        <div class="ch-tipo">
+          <input type="radio" name="tipoChamado" id="tipo_${t.valor}" value="${t.valor}" />
+          <label for="tipo_${t.valor}">
+            <strong>${escapeHtml(t.label)}</strong>
+            <small>${escapeHtml(t.dica)}</small>
+          </label>
+        </div>`).join("");
+
+      el("categoria").innerHTML = opcoesHtml(CATEGORIAS, "Selecione...");
+      el("frequencia").innerHTML = opcoesHtml(FREQUENCIAS, "Selecione...");
+      el("impacto").innerHTML = opcoesHtml(IMPACTOS, "Selecione...");
+      el("dataOcorrencia").max = agoraLocalInput();
+      el("dataReuniao").min = agoraLocalInput().slice(0, 10);
+      el("horaInicio").innerHTML = opcoesHora(HORA_PRIMEIRA, HORA_ULTIMA_INICIO);
+      atualizarHorarios();
+    }
+
+    function tipoSelecionado() {
+      const r = document.querySelector('input[name="tipoChamado"]:checked');
+      return r ? Number(r.value) : null;
+    }
+
+    function atualizarBlocoConversa() {
+      // style.display direto: o editor do portal grava "display: none" no próprio elemento ao colar
+      const ligado = el("querConversar").checked;
+      el("blocoConversa").classList.toggle("aberta", ligado);
+      el("blocoConversa").style.display = ligado ? "block" : "none";
+    }
+
+    function aoMudarTipo() {
+      el("feedbackTipo").textContent = "";
+      const tipo = tipoSelecionado();
+      if (tipo === TIPO_MARCAR_CONVERSA) {
+        el("querConversar").checked = true;
+        atualizarBlocoConversa();
+      }
+    }
+
+    // =========================
+    // HORÁRIO DA REUNIÃO
+    // =========================
+    function hhmm(minutos) {
+      return String(Math.floor(minutos / 60)).padStart(2, "0") + ":" + String(minutos % 60).padStart(2, "0");
+    }
+
+    function opcoesHora(de, ate, selecionado) {
+      let html = "";
+      for (let m = de; m <= ate; m += 30) {
+        html += `<option value="${m}"${m === selecionado ? " selected" : ""}>${hhmm(m)}</option>`;
+      }
+      return html;
+    }
+
+    function modoHorario() {
+      return document.querySelector('input[name="modoHorario"]:checked')?.value || "exato";
+    }
+
+    function atualizarOpcoesFim() {
+      const inicio = Number(valor("horaInicio")) || HORA_PRIMEIRA;
+      const atual = Number(valor("horaFim"));
+      const padrao = atual > inicio ? atual : Math.min(inicio + 60, HORA_ULTIMO_FIM);
+      el("horaFim").innerHTML = opcoesHora(inicio + 30, HORA_ULTIMO_FIM, padrao);
+      atualizarResumoHorario();
+    }
+
+    function atualizarHorarios() {
+      const faixa = modoHorario() === "faixa";
+      el("wrapHoraFim").style.display = faixa ? "" : "none";
+      el("lblHoraInicio").innerHTML = (faixa ? "Livre das" : "Horário") + ' <span class="text-danger">*</span>';
+      if (faixa) atualizarOpcoesFim(); else atualizarResumoHorario();
+    }
+
+    // Monta início e fim (Date, hora local) a partir do dia + horários escolhidos
+    function horarioReuniao() {
+      const dia = valor("dataReuniao");
+      const ini = valor("horaInicio");
+      if (!dia || ini === "") return null;
+      const inicio = new Date(dia + "T00:00:00");
+      inicio.setMinutes(Number(ini));
+      const fimMin = modoHorario() === "faixa" ? Number(valor("horaFim")) : Number(ini) + DURACAO_REUNIAO_MIN;
+      const fim = new Date(dia + "T00:00:00");
+      fim.setMinutes(fimMin);
+      return { inicio, fim };
+    }
+
+    function atualizarResumoHorario() {
+      const h = horarioReuniao();
+      el("resumoHorario").textContent = h ? textoHorario(h.inicio, h.fim) : "";
+    }
+
+    function textoHorario(inicio, fim) {
+      const i = new Date(inicio), f = fim ? new Date(fim) : null;
+      if (isNaN(i.getTime())) return "";
+      const dia = i.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+      const hi = i.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      if (!f || isNaN(f.getTime())) return `${dia}, ${hi}`;
+      const hf = f.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const minutos = Math.round((f - i) / 60000);
+      return minutos === DURACAO_REUNIAO_MIN
+        ? `Reunião de 30 min: ${dia}, das ${hi} às ${hf}`
+        : `Livre ${dia}, das ${hi} às ${hf} (a TI escolhe 30 min nesse intervalo)`;
+    }
+
+    function validarFormulario() {
+      const erros = [];
+      const tipo = tipoSelecionado();
+      if (!tipo) { erros.push("Escolha o que você precisa."); el("feedbackTipo").textContent = "Escolha uma opção."; }
+      if (!valor("titulo")) erros.push("Preencha o assunto.");
+      if (!valor("categoria")) erros.push("Escolha o tema.");
+      if (valor("descricao").length < 10) erros.push("Descreva com um pouco mais de detalhe (mínimo 10 caracteres).");
+
+      const dataOc = valor("dataOcorrencia");
+      if (dataOc && new Date(dataOc) > new Date()) erros.push("A data em que aconteceu não pode ser no futuro.");
+
+      if (el("querConversar").checked) {
+        const h = horarioReuniao();
+        if (!valor("dataReuniao")) erros.push("Escolha o dia da reunião.");
+        else if (!h) erros.push("Escolha o horário da reunião.");
+        else if (h.inicio < new Date()) erros.push("O horário da reunião precisa ser no futuro.");
+        else if (h.fim <= h.inicio) erros.push("O fim do intervalo precisa ser depois do início.");
+      }
+
+      const arquivo = el("anexo").files[0];
+      if (arquivo && arquivo.size > CONFIG.tamanhoMaximoAnexoMB * 1024 * 1024) {
+        erros.push(`O arquivo passa de ${CONFIG.tamanhoMaximoAnexoMB} MB.`);
+      }
+
+      ["titulo", "categoria", "descricao"].forEach(id => {
+        const vazio = id === "descricao" ? valor(id).length < 10 : !valor(id);
+        el(id).classList.toggle("is-invalid", vazio);
+      });
+      return erros;
+    }
+
+    function montarPayload() {
+      const payload = {
+        crf9e_titulo: valor("titulo"),
+        crf9e_tipo: tipoSelecionado(),
+        crf9e_categoria: Number(valor("categoria")),
+        crf9e_descricao: valor("descricao"),
+        crf9e_querconversar: el("querConversar").checked,
+        crf9e_status: STATUS_ABERTO,
+        crf9e_origem: ORIGEM_PORTAL,
+        [`${CONFIG.navSolicitante}@odata.bind`]: `/contacts(${CONTATO_LOGADO_ID})`
+      };
+
+      const opcionaisTexto = { crf9e_sistemaafetado: "sistemaAfetado" };
+      Object.entries(opcionaisTexto).forEach(([campo, id]) => { if (valor(id)) payload[campo] = valor(id); });
+
+      const dOc = localParaIso(valor("dataOcorrencia"));
+      if (dOc) payload.crf9e_dataocorrencia = dOc;
+      if (valor("frequencia")) payload.crf9e_frequencia = Number(valor("frequencia"));
+      if (valor("impacto")) payload.crf9e_impacto = Number(valor("impacto"));
+
+      if (el("querConversar").checked) {
+        const h = horarioReuniao();
+        payload.crf9e_dataconversa = h.inicio.toISOString();
+        payload.crf9e_dataconversafim = h.fim.toISOString();
+        payload.crf9e_formatoconversa = 223870000; // reunião no Teams
+      }
+
+      return payload;
+    }
+
+    function resetarFormulario() {
+      el("chamadoForm").reset();
+      document.querySelectorAll("#chamadoForm .is-invalid").forEach(c => c.classList.remove("is-invalid"));
+      el("contadorDescricao").textContent = "0";
+      el("horaInicio").innerHTML = opcoesHora(HORA_PRIMEIRA, HORA_ULTIMA_INICIO);
+      el("horaFim").innerHTML = "";
+      atualizarHorarios();
+      atualizarBlocoConversa();
+      aoMudarTipo();
+    }
+
+    async function salvarChamado(evento) {
+      evento.preventDefault();
+      el("mensagem").innerHTML = "";
+
+      if (!CONTATO_LOGADO_ID) {
+        mostrarMensagem("Não foi possível identificar o usuário logado. Faça login novamente.", "warning");
+        return;
+      }
+
+      const erros = validarFormulario();
+      if (erros.length) {
+        mostrarMensagem(`<strong>Confira o formulário:</strong><ul class="mb-0">${erros.map(e => `<li>${escapeHtml(e)}</li>`).join("")}</ul>`, "warning");
+        return;
+      }
+
+      const btn = el("btnAbrirChamado");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Enviando...`;
+
+      try {
+        const resposta = await apiPost(`/_api/${CONFIG.entitySet}`, montarPayload());
+        const novoId = extrairIdLocationHeader(resposta.xhr);
+
+        let avisoAnexo = "";
+        const arquivo = el("anexo").files[0];
+        if (arquivo && novoId) {
+          try {
+            await patchApiArquivo(`/_api/${CONFIG.entitySet}(${novoId})/crf9e_anexo`, arquivo, arquivo.name);
+          } catch (e) {
+            console.error("Erro ao enviar anexo", e);
+            avisoAnexo = " Mas o arquivo não subiu: abra o chamado na lista e avise a TI, ou mande o print pelo Teams.";
+          }
+        }
+
+        resetarFormulario();
+        mostrarMensagem(`Chamado aberto. A TI vai analisar e você acompanha o andamento aqui embaixo.${avisoAnexo}`, avisoAnexo ? "warning" : "success");
+        await carregarChamados();
+        el("listaChamadosWrapper").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (e) {
+        console.error("Erro ao abrir chamado", e, e?.responseText);
+        mostrarMensagem(getMensagemErro(e, "Erro ao abrir o chamado."), "danger");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Abrir chamado";
+      }
+    }
+
+    // =========================
+    // LISTAGEM + FILTROS (no navegador, sobre os chamados carregados)
+    // =========================
+    let chamados = [];
+    const filtro = { busca: "", tipo: "", categoria: "", status: "", prioridade: "", de: "", ate: "" };
+    const ROTULOS_FILTRO = { busca: "Busca", tipo: "Tipo", categoria: "Tema", status: "Status", prioridade: "Urgência", de: "Aberto a partir de", ate: "Aberto até" };
+
+    async function carregarChamados() {
+      const container = el("listaChamadosContainer");
+      if (!CONTATO_LOGADO_ID) {
+        container.innerHTML = '<div class="alert alert-warning">Não foi possível identificar o usuário logado. Faça login novamente.</div>';
+        return;
+      }
+      try {
+        const res = await apiGet(
+          `/_api/${CONFIG.entitySet}?$select=${CAMPOS_SELECT.join(",")}` +
+          `&$filter=_crf9e_solicitante_value eq ${CONTATO_LOGADO_ID}` +
+          `&$orderby=createdon desc`
+        );
+        chamados = res.value || [];
+        renderizarListagem();
+      } catch (e) {
+        console.error("Erro ao carregar chamados", e, e?.responseText);
+        container.innerHTML = '<div class="alert alert-danger">Erro ao carregar seus chamados.</div>';
+      }
+    }
+
+    function textoBuscaChamado(c) {
+      return normalizarBusca([
+        c.crf9e_numerochamado, c.crf9e_titulo, c.crf9e_descricao, c.crf9e_sistemaafetado, c.crf9e_respostati,
+        c.crf9e_responsavel, rotulo(TIPOS, c.crf9e_tipo), rotulo(CATEGORIAS, c.crf9e_categoria),
+        MAP_STATUS[c.crf9e_status]?.label
+      ].filter(Boolean).join(" "));
+    }
+
+    function chamadosFiltrados() {
+      const busca = normalizarBusca(filtro.busca);
+      return chamados.filter(c => {
+        if (busca && !textoBuscaChamado(c).includes(busca)) return false;
+        if (filtro.tipo && String(c.crf9e_tipo) !== filtro.tipo) return false;
+        if (filtro.categoria && String(c.crf9e_categoria) !== filtro.categoria) return false;
+        if (filtro.status && String(c.crf9e_status) !== filtro.status) return false;
+        if (filtro.prioridade && String(c.crf9e_prioridade) !== filtro.prioridade) return false;
+        const criado = c.createdon ? new Date(c.createdon) : null;
+        if (filtro.de && (!criado || criado < new Date(filtro.de + "T00:00:00"))) return false;
+        if (filtro.ate && (!criado || criado > new Date(filtro.ate + "T23:59:59"))) return false;
+        return true;
+      });
+    }
+
+    function montarBarraFiltros() {
+      const sel = (campo, lista, todos) => `
+        <select class="fs-input form-select filtro-chamado${filtro[campo] ? " fs-ativo" : ""}" data-campo="${campo}" aria-label="${ROTULOS_FILTRO[campo]}">
+          <option value="">${todos}</option>
+          ${lista.map(o => `<option value="${o.valor}"${String(o.valor) === filtro[campo] ? " selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}
+        </select>`;
+      const listaStatus = Object.entries(MAP_STATUS).map(([v, s]) => ({ valor: v, label: s.label }));
+      const data = campo => `<input type="date" class="fs-input filtro-chamado${filtro[campo] ? " fs-ativo" : ""}" data-campo="${campo}" value="${escapeHtml(filtro[campo])}" aria-label="${ROTULOS_FILTRO[campo]}" />`;
+
+      return `
+        <div class="fs-card">
+          <div class="fs-topo">
+            <div class="fs-titulo">
+              <span class="fs-icone"><i class="fa-solid fa-sliders"></i></span>
+              <span>Filtros</span>
+              <span class="fs-contador" id="contadorFiltro"></span>
+            </div>
+            <div class="fs-acoes">
+              <button type="button" class="fs-btn fs-btn-limpar" id="btnLimparFiltros"><i class="fa-solid fa-xmark"></i> Limpar filtros</button>
+              <button type="button" class="fs-btn fs-btn-atualizar" id="btnAtualizarLista">Atualizar</button>
+            </div>
+          </div>
+          <div class="fs-busca">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" class="fs-input filtro-chamado${filtro.busca ? " fs-ativo" : ""}" data-campo="busca" aria-label="Buscar"
+                   placeholder="Buscar por número, assunto, descrição, resposta da TI..." value="${escapeHtml(filtro.busca)}" />
+          </div>
+          <div class="fs-grade">
+            <div class="fs-campo"><label>Tipo</label>${sel("tipo", TIPOS, "Todos")}</div>
+            <div class="fs-campo"><label>Tema</label>${sel("categoria", CATEGORIAS, "Todos")}</div>
+            <div class="fs-campo"><label>Status</label>${sel("status", listaStatus, "Todos")}</div>
+            <div class="fs-campo"><label>Urgência</label>${sel("prioridade", PRIORIDADES, "Todas")}</div>
+            <div class="fs-campo fs-campo-largo">
+              <label>Data de abertura</label>
+              <div class="fs-periodo">${data("de")}<span>até</span>${data("ate")}</div>
+            </div>
+          </div>
+          <div class="fs-chips" id="chipsFiltro"></div>
+        </div>
+        <div id="tabelaChamados"></div>`;
+    }
+
+    function renderizarListagem() {
+      const container = el("listaChamadosContainer");
+      if (!chamados.length) {
+        container.innerHTML = `<div class="fs-vazio"><i class="fa-solid fa-inbox"></i>Você ainda não abriu nenhum chamado.</div>`;
+        return;
+      }
+      container.innerHTML = montarBarraFiltros();
+      ligarEventosFiltros();
+      renderizarTabela();
+    }
+
+    function rotuloValorFiltro(campo, v) {
+      if (campo === "tipo") return rotulo(TIPOS, Number(v));
+      if (campo === "categoria") return rotulo(CATEGORIAS, Number(v));
+      if (campo === "prioridade") return rotulo(PRIORIDADES, Number(v));
+      if (campo === "status") return MAP_STATUS[v]?.label || v;
+      if (campo === "de" || campo === "ate") return formatarDataBR(v + "T12:00:00");
+      return v;
+    }
+
+    function renderizarTabela() {
+      const lista = chamadosFiltrados();
+      const ativos = Object.keys(filtro).filter(k => filtro[k]);
+
+      el("contadorFiltro").textContent = ativos.length ? `${lista.length} de ${chamados.length}` : `${chamados.length} chamado${chamados.length === 1 ? "" : "s"}`;
+      el("btnLimparFiltros").disabled = !ativos.length;
+      el("chipsFiltro").innerHTML = ativos.map(k => `
+        <span class="fs-chip">${escapeHtml(ROTULOS_FILTRO[k])}: ${escapeHtml(rotuloValorFiltro(k, filtro[k]))}
+          <button type="button" data-remover="${k}" aria-label="Remover filtro ${escapeHtml(ROTULOS_FILTRO[k])}"><i class="fa-solid fa-xmark"></i></button>
+        </span>`).join("");
+
+      const alvo = el("tabelaChamados");
+      if (!lista.length) {
+        alvo.innerHTML = `<div class="fs-vazio"><i class="fa-solid fa-filter-circle-xmark"></i>Nenhum chamado com esses filtros.</div>`;
+        return;
+      }
+
+      alvo.innerHTML = `
+        <div class="ch-tabela-wrapper">
+          <table class="table table-bordered align-middle text-center">
+            <thead><tr>
+              <th>Nº</th><th>Aberto em</th><th>Assunto</th><th>Tipo</th><th>Tema</th><th>Urgência</th><th>Status</th><th>Ações</th>
+            </tr></thead>
+            <tbody>
+              ${lista.map(c => {
+                const st = MAP_STATUS[c.crf9e_status] || { label: "—", cor: "secondary" };
+                const pr = PRIORIDADES.find(p => p.valor === c.crf9e_prioridade);
+                const resumo = (c.crf9e_descricao || "").slice(0, 90);
+                const iconeTeams = c.crf9e_origem === 223870001 ? ` <span class="badge bg-light text-dark border" title="Aberto pelo Teams">Teams</span>` : "";
+                return `<tr>
+                  <td class="text-nowrap">${escapeHtml(c.crf9e_numerochamado || "—")}${iconeTeams}</td>
+                  <td class="text-nowrap">${escapeHtml(formatarDataHoraBR(c.createdon))}</td>
+                  <td class="ch-assunto"><strong>${escapeHtml(c.crf9e_titulo || "")}</strong><small>${escapeHtml(resumo)}</small></td>
+                  <td>${escapeHtml(rotulo(TIPOS, c.crf9e_tipo))}</td>
+                  <td>${escapeHtml(rotulo(CATEGORIAS, c.crf9e_categoria))}</td>
+                  <td>${pr ? `<span class="badge bg-${pr.cor}">${pr.label}</span>` : ""}</td>
+                  <td><span class="badge bg-${st.cor}">${st.label}</span></td>
+                  <td>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle btn-ver-chamado" data-id="${c[CONFIG.idField]}"
+                            title="Ver chamado" aria-label="Ver chamado" style="width:32px;height:32px;padding:0;line-height:1;"><i class="fa-solid fa-eye"></i></button>
+                  </td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    let timerBusca = null;
+    function ligarEventosFiltros() {
+      document.querySelectorAll(".filtro-chamado").forEach(campo => {
+        const evento = campo.dataset.campo === "busca" ? "input" : "change";
+        campo.addEventListener(evento, () => {
+          filtro[campo.dataset.campo] = campo.value;
+          campo.classList.toggle("fs-ativo", !!campo.value);
+          if (campo.dataset.campo === "busca") {
+            clearTimeout(timerBusca);
+            timerBusca = setTimeout(renderizarTabela, 200);
+          } else {
+            renderizarTabela();
+          }
+        });
+      });
+      el("btnLimparFiltros").addEventListener("click", () => {
+        Object.keys(filtro).forEach(k => filtro[k] = "");
+        renderizarListagem();
+      });
+      el("btnAtualizarLista").addEventListener("click", carregarChamados);
+      el("chipsFiltro").addEventListener("click", e => {
+        const b = e.target.closest("[data-remover]");
+        if (!b) return;
+        filtro[b.dataset.remover] = "";
+        renderizarListagem();
+      });
+    }
+
+    // =========================
+    // DETALHES DO CHAMADO
+    // =========================
+    function dado(titulo, conteudo) {
+      if (conteudo === "" || conteudo == null) return "";
+      return `<div class="ch-dado"><span>${escapeHtml(titulo)}</span><div>${conteudo}</div></div>`;
+    }
+
+    function abrirModalChamado(id) {
+      const c = chamados.find(x => x[CONFIG.idField] === id);
+      if (!c) return;
+      const st = MAP_STATUS[c.crf9e_status] || { label: "—", cor: "secondary" };
+      const pr = PRIORIDADES.find(p => p.valor === c.crf9e_prioridade);
+
+      el("modalChamadoTitulo").textContent = c.crf9e_titulo || "Chamado";
+      el("modalChamadoSub").innerHTML = `${escapeHtml(c.crf9e_numerochamado || "")} · aberto em ${escapeHtml(formatarDataHoraBR(c.createdon))} · <span class="badge bg-${st.cor}">${st.label}</span>`;
+
+      const conversa = c.crf9e_querconversar
+        ? escapeHtml(textoHorario(c.crf9e_dataconversa, c.crf9e_dataconversafim))
+        : "";
+      const anexo = c.crf9e_anexo_name
+        ? `<a href="/_api/${CONFIG.entitySet}(${c[CONFIG.idField]})/crf9e_anexo/$value" target="_blank" rel="noopener">${escapeHtml(c.crf9e_anexo_name)}</a>`
+        : "";
+
+      let html = `
+        <div class="ch-dados">
+          ${dado("Tipo", escapeHtml(rotulo(TIPOS, c.crf9e_tipo)))}
+          ${dado("Tema", escapeHtml(rotulo(CATEGORIAS, c.crf9e_categoria)))}
+          ${dado("Urgência", pr ? `<span class="badge bg-${pr.cor}">${pr.label}</span>` : "")}
+          ${dado("Quando aconteceu", escapeHtml(formatarDataHoraBR(c.crf9e_dataocorrencia)))}
+          ${dado("Frequência", escapeHtml(rotulo(FREQUENCIAS, c.crf9e_frequencia)))}
+          ${dado("Quem é afetado", escapeHtml(rotulo(IMPACTOS, c.crf9e_impacto)))}
+          ${dado("Sistema / equipamento", escapeHtml(c.crf9e_sistemaafetado || ""))}
+          ${dado("Reunião pedida", conversa)}
+          ${dado("Aberto pelo", escapeHtml(ORIGENS[c.crf9e_origem] || ""))}
+          ${dado("Responsável na TI", escapeHtml(c.crf9e_responsavel || ""))}
+          ${dado("Resolvido em", escapeHtml(formatarDataHoraBR(c.crf9e_dataresolucao)))}
+          ${dado("Anexo", anexo)}
+        </div>
+        <div class="ch-bloco-titulo">Descrição</div>
+        <div class="ch-bloco">${escapeHtml(c.crf9e_descricao || "")}</div>`;
+
+      if (c.crf9e_respostati) {
+        html += `<div class="ch-bloco-titulo">Resposta da TI</div>
+                 <div class="ch-bloco ch-bloco-ti">${escapeHtml(c.crf9e_respostati)}</div>`;
+      }
+
+      if (c.crf9e_status === STATUS_RESOLVIDO) {
+        if (c.crf9e_avaliacao) {
+          html += `<div class="ch-bloco-titulo">Sua avaliação</div>
+                   <div class="ch-bloco">${"★".repeat(c.crf9e_avaliacao)}${"☆".repeat(5 - c.crf9e_avaliacao)}${c.crf9e_comentarioavaliacao ? "\n" + escapeHtml(c.crf9e_comentarioavaliacao) : ""}</div>`;
+        } else {
+          html += `
+            <div class="ch-bloco-titulo">Como foi o atendimento?</div>
+            <div class="ch-bloco" style="white-space:normal">
+              <div class="ch-estrelas" id="estrelasAvaliacao">${[1,2,3,4,5].map(n => `<button type="button" data-nota="${n}" aria-label="${n} de 5">★</button>`).join("")}</div>
+              <textarea id="comentarioAvaliacao" class="form-control mt-2" rows="2" maxlength="1000" placeholder="Comentário (opcional)"></textarea>
+              <button type="button" id="btnEnviarAvaliacao" class="btn btn-warning btn-sm mt-2" disabled>Enviar avaliação</button>
+            </div>`;
+        }
+      }
+
+      html += `<div id="mensagemModal"></div>`;
+
+      if (c.crf9e_status === STATUS_ABERTO) {
+        html += `<div class="d-flex justify-content-end mt-2">
+                   <button type="button" id="btnCancelarChamado" class="btn btn-outline-danger">Cancelar chamado</button>
+                 </div>`;
+      }
+
+      el("modalChamadoCorpo").innerHTML = html;
+      el("modalChamado").classList.add("aberto");
+      el("modalChamado").style.display = "flex";
+      el("btnFecharModalChamado").focus();
+
+      el("btnCancelarChamado")?.addEventListener("click", () => cancelarChamado(c));
+      ligarAvaliacao(c);
+    }
+
+    function fecharModalChamado() {
+      el("modalChamado").classList.remove("aberto");
+      el("modalChamado").style.display = "none";
+    }
+
+    function mensagemModal(texto, tipo) {
+      el("mensagemModal").innerHTML = `<div class="alert alert-${tipo} mt-2">${texto}</div>`;
+    }
+
+    async function cancelarChamado(c) {
+      if (!confirm("Cancelar este chamado? A TI não vai mais atendê-lo.")) return;
+      const btn = el("btnCancelarChamado");
+      btn.disabled = true;
+      try {
+        await apiPatch(`/_api/${CONFIG.entitySet}(${c[CONFIG.idField]})`, { crf9e_status: STATUS_CANCELADO });
+        c.crf9e_status = STATUS_CANCELADO;
+        renderizarTabela();
+        abrirModalChamado(c[CONFIG.idField]);
+        mensagemModal("Chamado cancelado.", "success");
+      } catch (e) {
+        console.error("Erro ao cancelar chamado", e, e?.responseText);
+        btn.disabled = false;
+        mensagemModal(getMensagemErro(e, "Erro ao cancelar o chamado."), "danger");
+      }
+    }
+
+    function ligarAvaliacao(c) {
+      const grupo = el("estrelasAvaliacao");
+      if (!grupo) return;
+      let nota = 0;
+      grupo.addEventListener("click", e => {
+        const b = e.target.closest("[data-nota]");
+        if (!b) return;
+        nota = Number(b.dataset.nota);
+        grupo.querySelectorAll("button").forEach(x => x.classList.toggle("ativa", Number(x.dataset.nota) <= nota));
+        el("btnEnviarAvaliacao").disabled = false;
+      });
+      el("btnEnviarAvaliacao").addEventListener("click", async () => {
+        const btn = el("btnEnviarAvaliacao");
+        btn.disabled = true;
+        const dados = { crf9e_avaliacao: nota };
+        const comentario = valor("comentarioAvaliacao");
+        if (comentario) dados.crf9e_comentarioavaliacao = comentario;
+        try {
+          await apiPatch(`/_api/${CONFIG.entitySet}(${c[CONFIG.idField]})`, dados);
+          Object.assign(c, dados);
+          abrirModalChamado(c[CONFIG.idField]);
+          mensagemModal("Obrigado pela avaliação!", "success");
+        } catch (e) {
+          console.error("Erro ao enviar avaliação", e, e?.responseText);
+          btn.disabled = false;
+          mensagemModal(getMensagemErro(e, "Erro ao enviar a avaliação."), "danger");
+        }
+      });
+    }
+
+    // =========================
+    // INICIALIZAÇÃO
+    // =========================
+    document.addEventListener("DOMContentLoaded", function () {
+      montarFormulario();
+      aoMudarTipo();
+
+      el("gradeTipos").addEventListener("change", aoMudarTipo);
+      el("querConversar").addEventListener("change", atualizarBlocoConversa);
+      document.querySelectorAll('input[name="modoHorario"]').forEach(r => r.addEventListener("change", atualizarHorarios));
+      ["dataReuniao", "horaInicio", "horaFim"].forEach(id => el(id).addEventListener("change", atualizarResumoHorario));
+      el("horaInicio").addEventListener("change", atualizarOpcoesFim);
+      el("descricao").addEventListener("input", () => { el("contadorDescricao").textContent = el("descricao").value.length; });
+      el("chamadoForm").addEventListener("submit", salvarChamado);
+
+      // Campos de data: abre o calendário ao clicar em qualquer parte do campo, não só no ícone.
+      // Delegado no document para valer também nos filtros da lista, que são desenhados depois.
+      document.addEventListener("click", e => {
+        const campo = e.target.closest('input[type="date"], input[type="datetime-local"]');
+        if (!campo || campo.disabled || campo.readOnly || typeof campo.showPicker !== "function") return;
+        try { campo.showPicker(); } catch (_) { /* navegador sem suporte: segue o comportamento padrão */ }
+      });
+
+      el("listaChamadosContainer").addEventListener("click", e => {
+        const b = e.target.closest(".btn-ver-chamado");
+        if (b) abrirModalChamado(b.dataset.id);
+      });
+      el("btnFecharModalChamado").addEventListener("click", fecharModalChamado);
+      el("modalChamado").addEventListener("click", e => { if (e.target.id === "modalChamado") fecharModalChamado(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") fecharModalChamado(); });
+
+      carregarChamados();
+    });
+</script>

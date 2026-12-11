@@ -171,16 +171,33 @@ const log = (it, t, c) =>
   it.hist.unshift({ d: now(), t, ...(c ? { c } : {}), autor: actorName() });
 
 /* navegação */
-const TT = { dash: "Dashboard", inv: "Inventário", mov: "Movimentações", req: "Solicitações" };
+const TT = { dash: "Dashboard", inv: "Inventário", mov: "Movimentações", req: "Solicitações", chdash: "Chamados · Dashboard", chreq: "Chamados · Solicitações", chreu: "Chamados · Reuniões" };
+const isChamadosTab = (t) => String(t).startsWith("ch");
+function openNavGroup(g, open = true) {
+  document.querySelectorAll(`.nav-group[data-g="${g}"]`).forEach((b) => {
+    b.classList.toggle("open", open);
+    b.setAttribute("aria-expanded", open);
+  });
+  document.querySelectorAll(`.nav-sub[data-g="${g}"]`).forEach((d) => (d.hidden = !open));
+}
+document.querySelectorAll(".nav-group").forEach(
+  (b) => (b.onclick = () => openNavGroup(b.dataset.g, !b.classList.contains("open"))),
+);
 function go(t) {
   tab = t;
-  ["dash", "inv", "mov", "req"].forEach((x) =>
-    $("#" + x).classList.toggle("hide", x != t),
+  const ch = isChamadosTab(t);
+  ["dash", "inv", "mov", "req", "chdash", "chreq", "chreu"].forEach((x) =>
+    $("#" + x)?.classList.toggle("hide", x != t),
   );
   document
     .querySelectorAll(".nav")
     .forEach((b) => b.classList.toggle("on", b.dataset.t == t));
+  openNavGroup(ch ? "ch" : "inv");
+  document.querySelectorAll(".inv-act").forEach((b) => b.classList.toggle("hide", ch));
+  document.querySelectorAll(".ch-act").forEach((b) => b.classList.toggle("hide", !ch));
+  $("#chBanner")?.classList.toggle("hide", !ch || !$("#chBanner").innerHTML);
   $("#title").textContent = TT[t];
+  if (ch) return render();
   if (firebase.auth().currentUser) {
     window.assetsDb.from("ativos").select("*").order("id").then(({ data, error }) => {
       if (error) throw error;
@@ -472,6 +489,7 @@ document.addEventListener("click", (e) => {
 });
 $("#mov .list").id = "feed";
 function render() {
+  if (isChamadosTab(tab)) return window.Chamados?.render(tab);
   tab == "dash" ? dash() : tab == "inv" ? inv() : tab == "req" ? renderAssetRequests() : mov();
 }
 
@@ -480,6 +498,10 @@ function renderAssetRequests() {
   if ($("#requestCount")) {
     $("#requestCount").textContent = pending;
     $("#requestCount").hidden = pending === 0;
+  }
+  if ($("#invGroupCount")) {
+    $("#invGroupCount").textContent = pending;
+    $("#invGroupCount").hidden = pending === 0;
   }
   if ($("#requestActiveCount")) $("#requestActiveCount").textContent = `${pending} ativa${pending === 1 ? "" : "s"}`;
   const rows = $("#requestRows");
@@ -1365,6 +1387,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
   $("#inventoryApp").style.display = "";
   $("#authPassword").value = "";
   $("#connectedUser").textContent = "Conectado: " + ASSET_ALLOWED_USERS[email];
+  window.Chamados?.start();
   try {
     const { data, error } = await window.assetsDb
       .from("ativos")

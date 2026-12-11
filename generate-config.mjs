@@ -29,6 +29,12 @@ const config = {
     url: env.SUPABASE_URL,
     publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
   },
+  // Painel de Chamados TI (opcional). Sem clientId o painel abre em modo demonstração.
+  dataverse: {
+    url: env.DATAVERSE_URL || "",
+    tenantId: env.ENTRA_TENANT_ID || "",
+    clientId: env.ENTRA_CLIENT_ID || "",
+  },
 };
 await writeFile("runtime-config.js", `// Gerado de .env. Este arquivo é carregado pelo navegador; não coloque chaves administrativas aqui.\nwindow.APP_CONFIG = Object.freeze(${JSON.stringify(config, null, 2)});\n`, "utf8");
 console.log("runtime-config.js gerado. Ele contém somente configurações públicas do cliente.");
