@@ -1,0 +1,41 @@
+{
+  "name": "inventario-ti",
+  "productName": "Inventário TI",
+  "version": "1.0.0",
+  "description": "Inventário de ativos e painel de Chamados TI (versão desktop)",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "app": "electron .",
+    "build:exe": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "br.com.netz.inventarioti",
+    "productName": "Inventário TI",
+    "directories": { "output": "dist" },
+    "files": [
+      "desktop/main.js",
+      "index.html",
+      "auth-redirect.html",
+      "style.css",
+      "favicon.svg",
+      "app.js",
+      "planta.js",
+      "chamados.js",
+      "chamados-dataverse.js",
+      "runtime-config.js",
+      "firebase-assets.js",
+      "supabase-assets.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "desktop/icon.png"
+    },
+    "portable": { "artifactName": "InventarioTI.exe" }
+  }
+}
